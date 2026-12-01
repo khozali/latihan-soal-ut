@@ -104,6 +104,17 @@ summary{cursor:pointer;color:var(--mute);font-size:14px}
 .pdf{display:none;min-height:38px;padding:6px 14px;font-size:14px;margin-left:auto}
 body.key .pdf,body.essay .pdf{display:inline-block}
 .phead{display:none}
+.tts{display:none;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;margin-top:10px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:8px;align-items:center}
+body.key .tts,body.essay .tts{display:flex}body.notts .tts,body.notts .say{display:none!important}
+.tts .btn{min-height:40px;padding:6px 12px;font-size:15px;line-height:1}
+.tts .ic{min-width:44px;font-size:18px}
+.tts select{min-height:40px;font-size:14px;padding-block:6px}
+.tts label{font-size:14px;color:var(--mute);display:flex;gap:6px;align-items:center}
+#ttsStat{flex-basis:100%;font-size:13px;color:var(--mute);min-height:1em}
+.say{border:1px solid var(--line);background:var(--sf);border-radius:999px;padding:3px 11px;font-size:13px;color:var(--ac);margin-left:8px;min-height:30px;vertical-align:1px}
+.say.on{background:var(--ac);border-color:var(--ac);color:var(--sf)}
+.ki,.es{scroll-margin-top:110px}
+.ki.speaking,.es.speaking{box-shadow:inset 3px 0 0 var(--ac);padding-left:14px;background:var(--sf);border-radius:0 10px 10px 0}
 .note{font-size:14px;color:var(--wi);background:var(--wb);border-radius:10px;padding:10px 12px;margin:14px 0 0}
 @media print{
  :root{color-scheme:light}
@@ -111,7 +122,8 @@ body.key .pdf,body.essay .pdf{display:inline-block}
  @page{margin:14mm 12mm}
  body{background:#fff;font-size:12pt}
  .wrap{max-width:none;padding:0}
- .top,.sub,.prog,#det,.foot,.note,.hint,.es summary{display:none!important}
+ .top,.sub,.prog,#det,.foot,.note,.hint,.es summary,.tts,.say{display:none!important}
+ .ki.speaking,.es.speaking{box-shadow:none;padding-left:0;background:none}
  .phead{display:block;border-bottom:1.5pt solid #1d2021;padding-bottom:6pt;margin-bottom:10pt}
  .phead h1{font-size:17pt;margin:0}.phead p{margin:2pt 0 0;font-size:10pt;color:#5d605c}
  body.key .prog+.phead+.note+main,body.essay main{margin-top:0}
@@ -141,6 +153,15 @@ body.key .pdf,body.essay .pdf{display:inline-block}
   <span class="sp"></span><span id="score"></span>
  </div>
  <div class="prog"><div id="pg"></div></div>
+ <div class="tts" id="tts" role="group" aria-label="Pembaca suara">
+  <button class="btn pri" id="ttsPlay" type="button">▶&#xFE0E; Putar semua</button>
+  <button class="btn ic" id="ttsPrev" type="button" aria-label="Soal sebelumnya">‹</button>
+  <button class="btn ic" id="ttsNext" type="button" aria-label="Soal berikutnya">›</button>
+  <button class="btn ic" id="ttsStop" type="button" aria-label="Berhenti">■&#xFE0E;</button>
+  <select id="ttsRate" aria-label="Kecepatan baca"><option value="0.8">0,8×</option><option value="1">1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option></select>
+  <label><input type="checkbox" id="ttsExpl"> Bacakan pembahasan</label>
+  <span id="ttsStat" aria-live="polite"></span>
+ </div>
  <div class="phead" id="phead"></div>
  <p class="note" id="pnote" hidden></p>
  <main id="view"></main>
@@ -167,7 +188,7 @@ const cmpBox=(o,ow,n,nw)=>`<div class="cmp"><div class="o"><b>✗ Kunci file asl
 const cmpQ=(q,lab)=>q.ori==null?'':cmpBox(`${lab(q.ori)}. ${esc(q.o[q.ori])}`,q.why[0],`${lab(q.a)}. ${esc(q.o[q.a])}`,q.why[1]);
 const BADGE=' <span class="badge">Kunci dikoreksi</span>';
 const isCode=t=>/;|<\/?\w|\{\{|ctx\.|^["'`]|\n|[\[\]$]|<-|->|\w\(|^-?\d+( -?\d+)*$/.test(t);
-function load(ci){CI=ci;const c=ALL[ci];put('ut-latihan-mk',c.code);
+function load(ci){ttsStop();CI=ci;const c=ALL[ci];put('ut-latihan-mk',c.code);
  $('course').innerHTML=ALL.map((x,i)=>`<option value="${i}"${i===ci?' selected':''}>${esc(x.name)} (${esc(x.code)})</option>`).join('');
  document.body.classList.toggle('essay',c.type==='uraian');
  if(c.type==='uraian'){clearInterval(tmr);document.title=c.name+' · Latihan';const pk=[...new Set(c.items.map(x=>x.paket))];
@@ -182,7 +203,7 @@ function load(ci){CI=ci;const c=ALL[ci];put('ut-latihan-mk',c.code);
 function render(){
  const K=VIEW==='kunci';document.body.classList.toggle('key',K);put('ut-latihan-view',VIEW);
  $('mLat').setAttribute('aria-pressed',!K&&S.mode==='lat');$('mUji').setAttribute('aria-pressed',!K&&S.mode==='uji');$('mKey').setAttribute('aria-pressed',K);
- if(K){$('topic').value=S.topic;clearInterval(tmr);return keys()}$('rnd').checked=S.rand;$('topic').value=S.topic;
+ if(K){$('topic').value=S.topic;clearInterval(tmr);return keys()}ttsStop();$('rnd').checked=S.rand;$('topic').value=S.topic;
  const ns=S.order,ans=ns.filter(n=>S.ans[n]!=null),ok=ans.filter(right).length;
  $('score').textContent=S.mode==='lat'||S.done?`${ok} benar · ${ans.length-ok} salah · ${ans.length}/${ns.length}`:`${ans.length}/${ns.length} dijawab`;
  $('pg').style.width=(ans.length/ns.length*100)+'%';
@@ -199,16 +220,16 @@ function card(){
  $('view').innerHTML=`<div class="meta">Soal ${S.cur+1} dari ${S.order.length} · ${esc(TOP[q.t])}${sh&&q.ori!=null?BADGE:''}${S.mode==='uji'&&!S.done?' · <span id="tm"></span>':''}${S.mode==='uji'&&S.done?' · <button class="link" id="showRes">Lihat nilai</button>':''}</div>
  <div class="qt">${fmtQ(q.q)}</div><div class="opts">${opts}</div>${ex}
  <div class="nav"><button class="btn" id="prev"${S.cur?'':' disabled'}>Sebelumnya</button><span class="sp"></span>${S.mode==='uji'&&!S.done&&!last?'<button class="btn" id="fin">Selesai</button>':''}${tail}</div>`}
-function essays(){const c=ALL[CI],p=+$('topic').value,its=c.items.filter(x=>p<0||x.paket===p);
- $('view').innerHTML=`<p class="meta hint">Soal uraian (ujian online). Kerjakan dulu, lalu buka jawaban model untuk mencocokkan.</p>`+its.map(x=>`<article class="es">
- <div class="meta">Paket ${x.paket} · Soal ${x.no} · Skor ${x.skor}${x.cmp?BADGE:''}</div><div class="qt">${esc(x.q)}</div><div class="ins">${esc(x.instr)}</div>
+function essays(){const c=ALL[CI],p=+$('topic').value,its=c.items.filter(x=>p<0||x.paket===p);ttsSet(its);
+ $('view').innerHTML=`<p class="meta hint">Soal uraian (ujian online). Kerjakan dulu, lalu buka jawaban model untuk mencocokkan.</p>`+its.map((x,k)=>`<article class="es" data-k="${k}">
+ <div class="meta">Paket ${x.paket} · Soal ${x.no} · Skor ${x.skor}${x.cmp?BADGE:''}<button class="say" type="button" data-say="${k}">▶&#xFE0E; Baca</button></div><div class="qt">${esc(x.q)}</div><div class="ins">${esc(x.instr)}</div>
  <details><summary>Lihat jawaban model</summary><div class="jw">${x.jawab.map(l=>`<p>${esc(l)}</p>`).join('')}</div>${x.cmp?cmpBox(esc(x.cmp.old[0]),x.cmp.old[1],esc(x.cmp.new[0]),x.cmp.new[1]):''}
  ${x.img&&IMG[x.img]?`<figure class="old"><figcaption>Sebelum koreksi <span>· diagram asli dari file soal</span></figcaption><div class="sc"><img src="${IMG[x.img]}" alt="Diagram asli Paket ${x.paket} Soal ${x.no}" loading="lazy"></div></figure>`:''}
  ${x.fix&&IMG[x.fix]?`<figure class="new"><figcaption>Setelah koreksi <span>· bagian hijau = yang diperbaiki</span></figcaption><div class="sc"><img src="${IMG[x.fix]}" alt="Diagram terkoreksi Paket ${x.paket} Soal ${x.no}" loading="lazy"></div></figure>`:''}
  ${x.kor.length?`<div class="kor"><b>Catatan koreksi</b><ul>${x.kor.map(k=>`<li>${esc(k)}</li>`).join('')}</ul></div>`:''}</details></article>`).join('')}
 function keys(){const t=+$('topic').value,w=$('cari').value.trim().toLowerCase();
- const list=QS.filter(q=>(t<0||q.t===t)&&(!w||(q.q+' '+q.o.join(' ')).toLowerCase().includes(w)));
- $('view').innerHTML=list.length?list.map(q=>`<article class="ki"><div class="meta">${esc(q.lbl||'No. '+q.n)} · ${esc(TOP[q.t])}${q.ori!=null?BADGE:''}</div><div class="qt">${fmtQ(q.q)}</div>
+ const list=QS.filter(q=>(t<0||q.t===t)&&(!w||(q.q+' '+q.o.join(' ')).toLowerCase().includes(w)));ttsSet(list);
+ $('view').innerHTML=list.length?list.map((q,k)=>`<article class="ki" data-k="${k}"><div class="meta">${esc(q.lbl||'No. '+q.n)} · ${esc(TOP[q.t])}${q.ori!=null?BADGE:''}<button class="say" type="button" data-say="${k}">▶&#xFE0E; Baca</button></div><div class="qt">${fmtQ(q.q)}</div>
  <ul class="kl">${q.o.map((o,i)=>`<li class="${i===q.a?'ok':i===q.ori?'was':''}"><span class="k">${L[i]}</span><span class="tx${isCode(o)?' mono':''}">${esc(o)}</span>${i===q.a?'<span class="chk" aria-label="Jawaban benar">✓</span>':''}${i===q.ori?'<span class="ws">✗ kunci asli</span>':''}</li>`).join('')}</ul>
  <div class="ke">${esc(q.e)}${q.f&&q.ori==null?' <span class="w">· Ambigu, cocokkan dengan BMP.</span>':''}</div>${cmpQ(q,i=>L[i])}</article>`).join(''):'<p class="empty">Tidak ada soal yang cocok.</p>'}
 function grid(){$('grid').innerHTML=S.order.map((n,i)=>{const a=S.ans[n];let c='cell';if(a!=null)c+=shown(n)?(right(n)?' g':' x'):' a';else if(shown(n))c+=' x';
@@ -230,6 +251,59 @@ let opened=[],oldTitle=null;
 function prep(){if(oldTitle==null)oldTitle=document.title;opened=[...opened,...document.querySelectorAll('.es details:not([open])')];opened.forEach(d=>d.open=true);document.querySelectorAll('.es img').forEach(i=>i.loading='eager')}
 addEventListener('beforeprint',prep);
 addEventListener('afterprint',()=>{opened.forEach(d=>d.open=false);opened=[];if(oldTitle!=null){document.title=oldTitle;oldTitle=null}});
+/* ===== Pembaca suara (Web Speech API) ===== */
+const TTS={on:'speechSynthesis' in window&&'SpeechSynthesisUtterance' in window,list:[],i:-1,mode:null,chunks:[],c:0,paused:false,tok:0,
+ rate:+(get('ut-tts-rate')||1),expl:get('ut-tts-expl')!=='0'};
+let VOICE=null;
+function pickVoice(){if(!TTS.on)return;const vs=speechSynthesis.getVoices().filter(v=>/^id([-_]|$)/i.test(v.lang));
+ VOICE=vs.find(v=>/google/i.test(v.name))||vs.find(v=>/damayanti/i.test(v.name))||vs.find(v=>v.localService)||vs[0]||null;if(typeof ttsUi==='function'&&$('ttsStat'))ttsUi()}
+if(TTS.on){pickVoice();speechSynthesis.addEventListener?.('voiceschanged',pickVoice)}else document.body.classList.add('notts');
+const CODE=' (lihat kode program di layar) ';
+function qSpeech(t){if(t.includes('```'))return t.split('```').map((p,i)=>i%2?CODE:p).join(' ');
+ if(/[;{}]|<\w|ctx\./.test(t)&&t.includes('\n')){const out=[];for(const l of t.split('\n')){if(prose(l))out.push(l);else if(out[out.length-1]!==CODE)out.push(CODE)}return out.join(' ')}
+ return t}
+const oSpeech=o=>o.includes('\n')||(isCode(o)&&o.length>60)?'kode program, lihat di layar':o.replace(/["'`]/g,'');
+const numOf=x=>(x.lbl||'').match(/\d+/)?.[0]||x.n;
+function itemSpeech(x){const a=[];
+ if(x.items||x.paket!=null){a.push(`Paket ${x.paket}, soal ${x.no}, skor ${x.skor}.`,x.q,`Instruksi: ${x.instr}`,'Jawaban model.',...x.jawab);
+  if(x.cmp)a.push(`Catatan, jawaban file asli adalah ${x.cmp.old[0]}. ${x.cmp.old[1]} Jawaban terkoreksi adalah ${x.cmp.new[0]}. ${x.cmp.new[1]}`);
+  if(TTS.expl&&x.kor.length)a.push('Catatan koreksi.',...x.kor);if(x.img)a.push('Diagram jawaban dapat dilihat di layar.');return a.join(' ')}
+ a.push(`Soal nomor ${numOf(x)}.`,qSpeech(x.q));x.o.forEach((o,i)=>a.push(`Pilihan ${L[i]}: ${oSpeech(o)}.`));
+ a.push(`Jawaban: ${L[x.a]}, ${oSpeech(x.o[x.a])}.`);
+ if(x.ori!=null)a.push(`Catatan, kunci file asli adalah ${L[x.ori]}, ${oSpeech(x.o[x.ori])}. ${x.why[0]} Kunci terkoreksi adalah ${L[x.a]}. ${x.why[1]}`);
+ else if(TTS.expl)a.push(`Pembahasan: ${x.e}`);return a.join(' ')}
+function chunk(t){t=t.replace(/[•✓✗]/g,'').replace(/\s*(\.{3,}|…)\s*/g,', ').replace(/,\s*([,.?])/g,'$1').replace(/\s+/g,' ').trim();
+ const out=[];for(let s of t.split(/(?<!\b(?:dkk|dll|dsb|No|Hal|misal|mis|vs)\.)(?<=[.!?])\s+/)){while(s.length>200){let k=s.lastIndexOf(', ',200);if(k<60)k=s.lastIndexOf(' ',200);if(k<1)k=200;out.push(s.slice(0,k+1));s=s.slice(k+1).trim()}
+  if(!s)continue;if(out.length&&out[out.length-1].length+s.length<160)out[out.length-1]+=' '+s;else out.push(s)}return out}
+function ttsSet(list){if(TTS.i>=0)ttsStop();TTS.list=list;ttsUi()}
+function hush(){TTS.tok++;try{speechSynthesis.cancel()}catch(e){}}
+function ttsPlay(i,mode){if(!TTS.on||i<0||i>=TTS.list.length)return ttsStop();hush();Object.assign(TTS,{i,mode,paused:false,c:0,chunks:chunk(itemSpeech(TTS.list[i]))});mark(true);speakNext()}
+function speakNext(){if(TTS.c>=TTS.chunks.length){if(TTS.mode==='all'&&TTS.i<TTS.list.length-1)return ttsPlay(TTS.i+1,'all');return ttsStop()}
+ const u=new SpeechSynthesisUtterance(TTS.chunks[TTS.c]),tok=++TTS.tok;u.lang='id-ID';if(VOICE)u.voice=VOICE;u.rate=TTS.rate;
+ u.onend=()=>{if(tok!==TTS.tok||TTS.paused)return;TTS.c++;speakNext()};
+ u.onerror=e=>{if(tok!==TTS.tok||/interrupted|canceled/.test(e.error))return;TTS.c++;speakNext()};
+ speechSynthesis.speak(u);ttsUi()}
+function ttsPause(){TTS.paused=true;hush();ttsUi()}
+function ttsResume(){TTS.paused=false;speakNext()}
+function ttsStop(){hush();Object.assign(TTS,{i:-1,mode:null,paused:false,chunks:[],c:0});mark(false);ttsUi()}
+function mark(scroll){document.querySelectorAll('.speaking').forEach(e=>e.classList.remove('speaking'));
+ if(TTS.i<0)return;const el=document.querySelector(`[data-k="${TTS.i}"]`);if(el){el.classList.add('speaking');if(scroll)el.scrollIntoView({behavior:'smooth',block:'start'})}}
+function ttsUi(){if(!TTS.on)return;const idle=TTS.i<0,b=$('ttsPlay');
+ b.innerHTML=idle?'▶&#xFE0E; Putar semua':TTS.paused?'▶&#xFE0E; Lanjut':'❚❚ Jeda';
+ $('ttsStop').disabled=idle;$('ttsPrev').disabled=idle||TTS.i===0;$('ttsNext').disabled=idle||TTS.i>=TTS.list.length-1;
+ const x=TTS.list[TTS.i];$('ttsStat').textContent=idle?(VOICE||!speechSynthesis.getVoices().length?'':'Suara Bahasa Indonesia tidak ditemukan di perangkat ini; teks dibaca dengan suara bawaan.')
+  :`${TTS.paused?'Dijeda':'Membaca'}: ${x.paket!=null?`Paket ${x.paket} Soal ${x.no}`:'soal nomor '+numOf(x)} (${TTS.i+1} dari ${TTS.list.length})${TTS.mode==='one'?' · hanya soal ini':''}`;
+ document.querySelectorAll('.say').forEach(s=>{const on=+s.dataset.say===TTS.i&&!idle;s.classList.toggle('on',on);s.innerHTML=on?'■&#xFE0E; Stop':'▶&#xFE0E; Baca'})}
+function firstVisible(){const arts=[...document.querySelectorAll('#view [data-k]')];const a=arts.find(e=>e.getBoundingClientRect().bottom>140);return a?+a.dataset.k:0}
+$('ttsRate').value=String(TTS.rate);$('ttsExpl').checked=TTS.expl;
+$('ttsRate').onchange=e=>{TTS.rate=+e.target.value;put('ut-tts-rate',e.target.value);if(TTS.i>=0&&!TTS.paused){hush();speakNext()}};
+$('ttsExpl').onchange=e=>{TTS.expl=e.target.checked;put('ut-tts-expl',TTS.expl?'1':'0')};
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.say!=null){const k=+t.dataset.say;return TTS.i===k?ttsStop():ttsPlay(k,'one')}
+ switch(t.id){case'ttsPlay':return TTS.i<0?ttsPlay(firstVisible(),'all'):TTS.paused?ttsResume():ttsPause();
+  case'ttsStop':return ttsStop();case'ttsPrev':return ttsPlay(TTS.i-1,TTS.mode||'all');case'ttsNext':return ttsPlay(TTS.i+1,TTS.mode||'all')}});
+addEventListener('pagehide',()=>ttsStop());
+ttsUi();
 $('pdf').onclick=()=>{const c=ALL[CI],tsel=$('topic'),tl=tsel.options[tsel.selectedIndex]?.text||'',w=$('cari').value.trim();
  const what=c.type==='uraian'?'Soal & jawaban model':'Kunci jawaban';
  $('phead').innerHTML=`<h1>${esc(what)} — ${esc(c.name)} (${esc(c.code)})</h1><p>${esc(tl)}${w?' · pencarian: “'+esc(w)+'”':''} · dicetak ${new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</p>`;
