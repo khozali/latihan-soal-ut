@@ -101,6 +101,29 @@ summary{cursor:pointer;color:var(--mute);font-size:14px}
 .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar div{height:100%;background:var(--ac)}
 .row .n{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
 .foot{margin-top:28px;font-size:13px;color:var(--mute)}
+.pdf{display:none;min-height:38px;padding:6px 14px;font-size:14px;margin-left:auto}
+body.key .pdf,body.essay .pdf{display:inline-block}
+.phead{display:none}
+.note{font-size:14px;color:var(--wi);background:var(--wb);border-radius:10px;padding:10px 12px;margin:14px 0 0}
+@media print{
+ :root{color-scheme:light}
+ :root,:root[data-theme=dark]{--bg:#fff;--sf:#fff;--ink:#1d2021;--mute:#5d605c;--line:#d9d6cf;--okb:#e9f2e8;--badb:#f6e9e5;--wb:#f4eedf}
+ @page{margin:14mm 12mm}
+ body{background:#fff;font-size:12pt}
+ .wrap{max-width:none;padding:0}
+ .top,.sub,.prog,#det,.foot,.note,.hint,.es summary{display:none!important}
+ .phead{display:block;border-bottom:1.5pt solid #1d2021;padding-bottom:6pt;margin-bottom:10pt}
+ .phead h1{font-size:17pt;margin:0}.phead p{margin:2pt 0 0;font-size:10pt;color:#5d605c}
+ body.key .prog+.phead+.note+main,body.essay main{margin-top:0}
+ .ki,.es{break-inside:avoid;padding:10pt 0}
+ .ki .qt,.es .qt{font-size:12pt}
+ .kl li{font-size:11pt;padding:4pt 8pt}
+ pre.code{white-space:pre-wrap;font-size:9.5pt}
+ .es details>*{display:block}
+ .es figure{break-inside:avoid;padding:8pt}.es figure .sc{overflow:visible;text-align:center}
+ .es img{min-width:0;width:auto;max-width:100%;max-height:205mm;margin:0 auto}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 @media(max-width:520px){.qt{font-size:18px}.row{grid-template-columns:minmax(0,1fr) 80px 40px}.seg button{padding:9px 11px}}
 </style>
 </head>
@@ -113,10 +136,13 @@ summary{cursor:pointer;color:var(--mute);font-size:14px}
  <div class="sub">
   <select id="topic" aria-label="Topik"></select>
   <input type="search" id="cari" placeholder="Cari kata di soal…" aria-label="Cari soal">
+  <button class="btn pdf" id="pdf" type="button">Export PDF</button>
   <label class="qz"><input type="checkbox" id="rnd"> Acak</label>
   <span class="sp"></span><span id="score"></span>
  </div>
  <div class="prog"><div id="pg"></div></div>
+ <div class="phead" id="phead"></div>
+ <p class="note" id="pnote" hidden></p>
  <main id="view"></main>
  <details id="det"><summary>Daftar soal</summary><div class="grid" id="grid"></div></details>
  <p class="foot">Tombol A–D untuk menjawab, ← → untuk pindah soal. Progres tersimpan di perangkat ini. <button class="link" id="rst">Mulai ulang</button></p>
@@ -174,7 +200,7 @@ function card(){
  <div class="qt">${fmtQ(q.q)}</div><div class="opts">${opts}</div>${ex}
  <div class="nav"><button class="btn" id="prev"${S.cur?'':' disabled'}>Sebelumnya</button><span class="sp"></span>${S.mode==='uji'&&!S.done&&!last?'<button class="btn" id="fin">Selesai</button>':''}${tail}</div>`}
 function essays(){const c=ALL[CI],p=+$('topic').value,its=c.items.filter(x=>p<0||x.paket===p);
- $('view').innerHTML=`<p class="meta">Soal uraian (ujian online). Kerjakan dulu, lalu buka jawaban model untuk mencocokkan.</p>`+its.map(x=>`<article class="es">
+ $('view').innerHTML=`<p class="meta hint">Soal uraian (ujian online). Kerjakan dulu, lalu buka jawaban model untuk mencocokkan.</p>`+its.map(x=>`<article class="es">
  <div class="meta">Paket ${x.paket} · Soal ${x.no} · Skor ${x.skor}${x.cmp?BADGE:''}</div><div class="qt">${esc(x.q)}</div><div class="ins">${esc(x.instr)}</div>
  <details><summary>Lihat jawaban model</summary><div class="jw">${x.jawab.map(l=>`<p>${esc(l)}</p>`).join('')}</div>${x.cmp?cmpBox(esc(x.cmp.old[0]),x.cmp.old[1],esc(x.cmp.new[0]),x.cmp.new[1]):''}
  ${x.img&&IMG[x.img]?`<figure class="old"><figcaption>Sebelum koreksi <span>· diagram asli dari file soal</span></figcaption><div class="sc"><img src="${IMG[x.img]}" alt="Diagram asli Paket ${x.paket} Soal ${x.no}" loading="lazy"></div></figure>`:''}
@@ -200,6 +226,16 @@ const restart=list=>{S=fresh(S.mode,list?-1:S.topic,S.rand,list);render()};
 $('course').onchange=e=>load(+e.target.value);
 $('topic').onchange=e=>{if(ALL[CI].type==='uraian')return essays();if(VIEW==='kunci')return keys();S=fresh(S.mode,+e.target.value,S.rand);render()};
 $('cari').oninput=()=>keys();
+let opened=[],oldTitle=null;
+function prep(){if(oldTitle==null)oldTitle=document.title;opened=[...opened,...document.querySelectorAll('.es details:not([open])')];opened.forEach(d=>d.open=true);document.querySelectorAll('.es img').forEach(i=>i.loading='eager')}
+addEventListener('beforeprint',prep);
+addEventListener('afterprint',()=>{opened.forEach(d=>d.open=false);opened=[];if(oldTitle!=null){document.title=oldTitle;oldTitle=null}});
+$('pdf').onclick=()=>{const c=ALL[CI],tsel=$('topic'),tl=tsel.options[tsel.selectedIndex]?.text||'',w=$('cari').value.trim();
+ const what=c.type==='uraian'?'Soal & jawaban model':'Kunci jawaban';
+ $('phead').innerHTML=`<h1>${esc(what)} — ${esc(c.name)} (${esc(c.code)})</h1><p>${esc(tl)}${w?' · pencarian: “'+esc(w)+'”':''} · dicetak ${new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</p>`;
+ prep();document.title=`${what} ${c.code} ${c.name}`;
+ let ok=true;try{window.print()}catch(e){ok=false}
+ if(!ok||window.self!==window.top){const n=$('pnote');n.hidden=false;n.textContent='Jika jendela cetak tidak muncul, buka halaman ini di https://khozali.github.io/latihan-soal-ut/ lalu tekan Export PDF lagi. Di jendela cetak, pilih "Simpan sebagai PDF".'}};
 $('rnd').onchange=e=>{S.rand=e.target.checked;restart()};
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||ALL[CI].type==='uraian')return;
  if(t.dataset.o!=null)return choose(+t.dataset.o);
