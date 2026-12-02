@@ -89,6 +89,8 @@ pre.code{font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;background:v
 .btn{border:1px solid var(--line);background:var(--sf);border-radius:10px;padding:10px 18px;min-height:46px;font-size:16px}
 .btn.pri{background:var(--ac);border-color:var(--ac);color:var(--sf);font-weight:600}
 .btn:disabled{opacity:.4;cursor:default}
+.nav.atas{position:sticky;top:0;z-index:4;margin:0 0 14px;padding:8px 0;background:var(--bg)}
+.nav.atas .btn{min-height:44px;padding:8px 14px;font-size:15px}
 details{margin-top:34px;border-top:1px solid var(--line);padding-top:14px}
 summary{cursor:pointer;color:var(--mute);font-size:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px;margin-top:12px}
@@ -217,9 +219,9 @@ function card(){
   ex=`<div class="ex">${v} Jawaban: <b>${kp}</b>. ${esc(q.e)}${cmpQ(q,i=>L[p.indexOf(i)])}${q.f&&q.ori==null?'<span class="w">Soal ini ambigu atau bergantung pada istilah khusus di modul. Cocokkan dengan BMP.</span>':''}</div>`}
  const tail=S.mode==='uji'&&!S.done?(last?'<button class="btn pri" id="fin">Selesai &amp; nilai</button>':'<button class="btn pri" id="next">Berikutnya</button>')
   :`<button class="btn pri" id="next"${last?' disabled':''}>Berikutnya</button>`;
- $('view').innerHTML=`<div class="meta">Soal ${S.cur+1} dari ${S.order.length} · ${esc(TOP[q.t])}${sh&&q.ori!=null?BADGE:''}${S.mode==='uji'&&!S.done?' · <span id="tm"></span>':''}${S.mode==='uji'&&S.done?' · <button class="link" id="showRes">Lihat nilai</button>':''}</div>
- <div class="qt">${fmtQ(q.q)}</div><div class="opts">${opts}</div>${ex}
- <div class="nav"><button class="btn" id="prev"${S.cur?'':' disabled'}>Sebelumnya</button><span class="sp"></span>${S.mode==='uji'&&!S.done&&!last?'<button class="btn" id="fin">Selesai</button>':''}${tail}</div>`}
+ $('view').innerHTML=`<div class="nav atas"><button class="btn" id="prev"${S.cur?'':' disabled'}>Sebelumnya</button><span class="sp"></span>${S.mode==='uji'&&!S.done&&!last?'<button class="btn" id="fin">Selesai</button>':''}${tail}</div>
+ <div class="meta">Soal ${S.cur+1} dari ${S.order.length} · ${esc(TOP[q.t])}${sh&&q.ori!=null?BADGE:''}${S.mode==='uji'&&!S.done?' · <span id="tm"></span>':''}${S.mode==='uji'&&S.done?' · <button class="link" id="showRes">Lihat nilai</button>':''}</div>
+ <div class="qt">${fmtQ(q.q)}</div><div class="opts">${opts}</div>${ex}`}
 function essays(){const c=ALL[CI],p=+$('topic').value,its=c.items.filter(x=>p<0||x.paket===p);ttsSet(its);
  $('view').innerHTML=`<p class="meta hint">Soal uraian (ujian online). Kerjakan dulu, lalu buka jawaban model untuk mencocokkan.</p>`+its.map((x,k)=>`<article class="es" data-k="${k}">
  <div class="meta">Paket ${x.paket} · Soal ${x.no} · Skor ${x.skor}${x.cmp?BADGE:''}<button class="say" type="button" data-say="${k}">▶&#xFE0E; Baca</button></div><div class="qt">${esc(x.q)}</div><div class="ins">${esc(x.instr)}</div>
@@ -242,7 +244,7 @@ function result(){const ns=S.order,ok=ns.filter(right).length,pct=Math.round(ok/
  <div class="rows">${rows}</div><div class="nav"><button class="btn" id="review">Lihat pembahasan</button>${w?`<button class="btn" id="redo">Ulangi ${w} yang salah</button>`:''}<span class="sp"></span><button class="btn pri" id="again">Ujian baru</button></div></div>`}
 function tick(){clearInterval(tmr);if(S.mode!=='uji'||S.done)return;const f=()=>{const e=$('tm');if(!e)return;const s=(Date.now()-S.start)/1000|0;e.textContent=`${s/60|0}:${String(s%60).padStart(2,'0')}`};f();tmr=setInterval(f,1000)}
 function choose(oi){const n=S.order[S.cur];if(shown(n))return;S.ans[n]=oi;render()}
-function go(i){if(i<0||i>=S.order.length)return;S.cur=i;S.res=false;render()}
+function go(i){if(i<0||i>=S.order.length)return;S.cur=i;S.res=false;render();if($('view').getBoundingClientRect().top<0)$('view').scrollIntoView({block:'start'})}
 const restart=list=>{S=fresh(S.mode,list?-1:S.topic,S.rand,list);render()};
 $('course').onchange=e=>load(+e.target.value);
 $('topic').onchange=e=>{if(ALL[CI].type==='uraian')return essays();if(VIEW==='kunci')return keys();S=fresh(S.mode,+e.target.value,S.rand);render()};
